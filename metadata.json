@@ -1,0 +1,6 @@
+{
+  "name": "Momentum AI",
+  "description": "An AI-powered student companion platform to help students plan, learn, focus, take notes, and submit before deadlines.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,137 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile with academic stats and preferences.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "The user's display name." },
+        "email": { "type": "string", "description": "The user's primary email." },
+        "avatarUrl": { "type": "string", "description": "Profile picture URL." },
+        "dailyGoalHours": { "type": "number", "description": "Daily study goal in hours." },
+        "focusTimerMinutes": { "type": "number", "description": "Default timer duration." },
+        "streakDays": { "type": "number", "description": "Consecutive days studied." },
+        "totalStudyHours": { "type": "number", "description": "Cumulative hours studied." },
+        "tasksOnTimeCount": { "type": "number", "description": "Tasks finished on time." },
+        "age": { "type": "number" },
+        "role": { "type": "string" },
+        "gender": { "type": "string" },
+        "currentField": { "type": "string" },
+        "currentGoal": { "type": "string" },
+        "recoveryMobile": { "type": "string" },
+        "preferredStudyHoursPerDay": { "type": "number" },
+        "studyTimePreference": { "type": "string", "enum": ["morning", "afternoon", "evening", "night"] }
+      },
+      "required": ["name", "email", "avatarUrl", "dailyGoalHours", "focusTimerMinutes", "streakDays", "totalStudyHours", "tasksOnTimeCount"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "An academic milestone or task.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "deadline": { "type": "string" },
+        "dueTime": { "type": "string" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "category": { "type": "string" },
+        "progress": { "type": "number" },
+        "estimatedHours": { "type": "number" },
+        "completed": { "type": "boolean" },
+        "aiSuggestedPriority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "aiSuggestionReason": { "type": "string" }
+      },
+      "required": ["title", "deadline", "priority", "category", "progress", "estimatedHours", "completed"]
+    },
+    "DigitalNote": {
+      "title": "DigitalNote",
+      "description": "An academic syllabus notes block or document.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "notebook": { "type": "string" },
+        "lastSaved": { "type": "string" }
+      },
+      "required": ["title", "content", "notebook", "lastSaved"]
+    },
+    "NotebooksPreference": {
+      "title": "NotebooksPreference",
+      "description": "User custom notebooks folder names list.",
+      "type": "object",
+      "properties": {
+        "notebooks": {
+          "type": "array"
+        }
+      },
+      "required": ["notebooks"]
+    },
+    "StudyRoomSession": {
+      "title": "StudyRoomSession",
+      "description": "A collaborative virtual study room session.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "code": { "type": "string" },
+        "memberCount": { "type": "number" },
+        "activeTopic": { "type": "string" },
+        "timerMinutesLeft": { "type": "number" },
+        "timerRunning": { "type": "boolean" },
+        "whiteboardElements": { "type": "array" }
+      },
+      "required": ["name", "code", "memberCount", "activeTopic", "timerMinutesLeft", "timerRunning", "whiteboardElements"]
+    },
+    "StudyRoomChat": {
+      "title": "StudyRoomChat",
+      "description": "A chat message inside a collaborative study room.",
+      "type": "object",
+      "properties": {
+        "sender": { "type": "string" },
+        "text": { "type": "string" },
+        "time": { "type": "string" },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["sender", "text", "time", "timestamp"]
+    },
+    "StudyRoomNote": {
+      "title": "StudyRoomNote",
+      "description": "A shared collaborative digital pad note inside a room.",
+      "type": "object",
+      "properties": {
+        "sender": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" }
+      },
+      "required": ["sender", "title", "content"]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": {
+      "schema": "UserProfile",
+      "description": "The user profiles master table."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": "Task",
+      "description": "An academic task owned by a user."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": "DigitalNote",
+      "description": "An academic syllabus note page owned by a user."
+    },
+    "/users/{userId}/preferences/notebooks": {
+      "schema": "NotebooksPreference",
+      "description": "The list of notebooks configured by the user."
+    },
+    "/studyRooms/{roomId}": {
+      "schema": "StudyRoomSession",
+      "description": "The public or private study room sessions table."
+    },
+    "/studyRooms/{roomId}/chats/{chatId}": {
+      "schema": "StudyRoomChat",
+      "description": "Chat messages within a study room."
+    },
+    "/studyRooms/{roomId}/notes/{noteId}": {
+      "schema": "StudyRoomNote",
+      "description": "Shared pads within a study room."
+    }
+  }
+}

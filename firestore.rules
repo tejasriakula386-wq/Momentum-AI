@@ -1,0 +1,132 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Standard high-security global helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Entity Schema Validators
+    function isValidUserProfile(data) {
+      return data.name is string && data.name.size() <= 120
+        && data.email is string && data.email.size() <= 120
+        && data.avatarUrl is string && data.avatarUrl.size() <= 1000
+        && data.dailyGoalHours is number
+        && data.focusTimerMinutes is number
+        && data.streakDays is number
+        && data.totalStudyHours is number
+        && data.tasksOnTimeCount is number;
+    }
+
+    function isValidTask(data) {
+      return data.title is string && data.title.size() <= 300
+        && data.deadline is string && data.deadline.size() <= 50
+        && data.priority is string && (data.priority == 'low' || data.priority == 'medium' || data.priority == 'high')
+        && data.category is string && data.category.size() <= 150
+        && data.progress is number && data.progress >= 0 && data.progress <= 100
+        && data.estimatedHours is number
+        && data.completed is bool;
+    }
+
+    function isValidDigitalNote(data) {
+      return data.title is string && data.title.size() <= 300
+        && data.content is string && data.content.size() <= 100000
+        && data.notebook is string && data.notebook.size() <= 150
+        && data.lastSaved is string && data.lastSaved.size() <= 100;
+    }
+
+    function isValidNotebooksPreference(data) {
+      return data.notebooks is list && data.notebooks.size() <= 100;
+    }
+
+    function isValidStudyRoomSession(data) {
+      return data.name is string && data.name.size() <= 200
+        && data.code is string && data.code.size() <= 20
+        && data.memberCount is number && data.memberCount >= 0
+        && data.activeTopic is string && data.activeTopic.size() <= 300
+        && data.timerMinutesLeft is number
+        && data.timerRunning is bool
+        && data.whiteboardElements is list && data.whiteboardElements.size() <= 1000;
+    }
+
+    function isValidStudyRoomChat(data) {
+      return data.sender is string && data.sender.size() <= 150
+        && data.text is string && data.text.size() <= 5000
+        && data.time is string && data.time.size() <= 50
+        && data.timestamp is number;
+    }
+
+    function isValidStudyRoomNote(data) {
+      return data.sender is string && data.sender.size() <= 150
+        && data.title is string && data.title.size() <= 300
+        && data.content is string && data.content.size() <= 100000;
+    }
+
+    // Rules Mapping
+    match /profiles/{userId} {
+      allow get: if isSignedIn();
+      allow list: if false; // Deny query scraping
+      allow create: if isOwner(userId) && isValidUserProfile(request.resource.data);
+      allow update: if isOwner(userId) && isValidUserProfile(request.resource.data)
+                    && request.resource.data.email == resource.data.email; // Email is immutable
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId} {
+      // Sub-collection hierarchy gates
+      match /tasks/{taskId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidTask(request.resource.data);
+        allow update: if isOwner(userId) && isValidTask(request.resource.data);
+      }
+
+      match /notes/{noteId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidDigitalNote(request.resource.data);
+        allow update: if isOwner(userId) && isValidDigitalNote(request.resource.data);
+      }
+
+      match /preferences/notebooks {
+        allow read: if isOwner(userId);
+        allow write: if isOwner(userId) && isValidNotebooksPreference(request.resource.data);
+      }
+    }
+
+    match /studyRooms/{roomId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn(); // Allow listing active study rooms
+      allow create: if isSignedIn() && isValidStudyRoomSession(request.resource.data);
+      allow update: if isSignedIn() && isValidStudyRoomSession(request.resource.data);
+      allow delete: if isSignedIn();
+
+      match /chats/{chatId} {
+        allow get: if isSignedIn();
+        allow list: if isSignedIn();
+        allow create: if isSignedIn() && isValidStudyRoomChat(request.resource.data);
+        allow update, delete: if false; // Chats are append-only / immutable
+      }
+
+      match /notes/{noteId} {
+        allow get: if isSignedIn();
+        allow list: if isSignedIn();
+        allow create: if isSignedIn() && isValidStudyRoomNote(request.resource.data);
+        allow update: if isSignedIn() && isValidStudyRoomNote(request.resource.data);
+        allow delete: if isSignedIn();
+      }
+    }
+  }
+}
